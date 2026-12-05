@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     web_search_max_results: int = 3
     web_search_backend: str = "auto"
 
+    # --- Public API rate limiting ---
+    rate_limit_requests: int = 10
+    rate_limit_window_seconds: int = 60
+    max_concurrent_runs: int = 4
+
     @property
     def active_llm_model(self) -> str:
         return self.groq_model if self.llm_provider == "groq" else self.llm_model

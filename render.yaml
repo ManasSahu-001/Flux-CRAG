@@ -17,6 +17,12 @@ services:
         value: fastembed
       - key: WEB_SEARCH_PROVIDER
         value: tavily
+      - key: RATE_LIMIT_REQUESTS
+        value: 8
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: 60
+      - key: MAX_CONCURRENT_RUNS
+        value: 3
       - key: GROQ_API_KEY
         sync: false
       - key: TAVILY_API_KEY

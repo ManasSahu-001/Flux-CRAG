@@ -109,7 +109,9 @@ export function useAgentRun() {
       );
       source.addEventListener("error", (e) => {
         // A server-sent `error` message carries data; a dropped connection does not.
-        const message = e.data ? JSON.parse(e.data).message : "Lost the connection to the agent.";
+        const message = e.data
+          ? JSON.parse(e.data).message
+          : "Connection interrupted or rate limit reached. Please wait a moment and try again.";
         dispatch({ type: "error", message });
         source.close();
       });
