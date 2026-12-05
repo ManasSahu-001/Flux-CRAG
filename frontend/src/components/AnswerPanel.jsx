@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 const STATUS_VARIANT = { idle: "muted", running: "default", done: "success", error: "danger" };
 
 function renderWithCitations(text, setActive) {
-  return text.split(/(\[\d+\])/g).map((part, index) => {
-    const match = part.match(/^\[(\d+)\]$/);
+  return text.split(/(\[\d+\]|【\d+】)/g).map((part, index) => {
+    const match = part.match(/^(?:\[(\d+)\]|【(\d+)】)$/);
     if (!match) return <span key={index}>{part}</span>;
-    const id = Number(match[1]);
+    const id = Number(match[1] ?? match[2]);
     return (
       <button
         key={index}

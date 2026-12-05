@@ -63,3 +63,43 @@ def test_web_search_survives_network_failure(monkeypatch):
     update = web_search.web_search({"question": "q"})
 
     assert update == {"documents": [], "used_web_search": True}
+
+
+def test_extract_readable_text_drops_nav_and_keeps_article_blocks():
+    sample_html = """
+    <html>
+      <body>
+        <nav><ul><li>Courses</li><li>Tutorials</li></ul></nav>
+        <main>
+          <p>Integral of cosine is sine plus constant.</p>
+          <td>&#8747; cos x dx = sin x + C</td>
+        </main>
+        <script>console.log('ignored')</script>
+      </body>
+    </html>
+    """
+    text = web_search._extract_readable_text(sample_html)
+    assert "Courses" not in text
+    assert "ignored" not in text
+    assert "Integral of cosine is sine plus constant." in text
+    assert "cos x dx = sin x + C" in text
+
+
+def test_search_ddgs_falls_back_across_backends_and_enriches(monkeypatch):
+    tried = []
+
+    class FakeDDGS:
+        def text(self, query, max_results, backend):
+            tried.append(backend)
+            if backend == "bing":
+                raise RuntimeError("rate limited")
+            return [{"title": "Math", "href": "https://example.com/math", "body": "Short snippet"}]
+
+    monkeypatch.setattr(web_search, "DDGS", FakeDDGS)
+    monkeypatch.setattr(web_search, "_fetch_page_excerpt", lambda url: "Full article: ∫ cos x dx = sin x + C")
+
+    results = web_search._search_ddgs("integral of cos x", 3, "bing")
+
+    assert tried == ["bing", "yahoo"]
+    assert len(results) == 1
+    assert "Full article: ∫ cos x dx = sin x + C" in results[0]["body"]
