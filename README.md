@@ -151,6 +151,10 @@ During a run the dashboard reacts to the event stream as follows:
 
 ## Getting started
 
+> **Live deployed version (Groq + FastEmbed + Tavily):** https://flux-crag.onrender.com/
+>
+> Try the fast cloud-hosted version directly in your browser without any local installation, or follow the local Ollama setup below to run everything privately on your own machine.
+
 ### Requirements
 
 - Python 3.12
