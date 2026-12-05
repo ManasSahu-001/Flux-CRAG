@@ -40,7 +40,12 @@ export default function App() {
       <Header health={health} />
 
       <main className="mx-auto grid max-w-[1440px] gap-4 px-4 pb-12 pt-5 sm:px-6 lg:px-8">
-        <CommandBar onRun={handleRun} running={state.status === "running"} />
+        <CommandBar
+          onRun={handleRun}
+          running={state.status === "running"}
+          knowledge={knowledge}
+          onOpenKnowledge={() => setTab("knowledge")}
+        />
 
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(380px,1fr)]">
           <div className="grid gap-4">
