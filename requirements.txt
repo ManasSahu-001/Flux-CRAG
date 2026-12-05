@@ -2,11 +2,13 @@
 langgraph>=0.2.0
 langchain-core>=0.3.0
 langchain-ollama>=0.2.0
+langchain-groq>=0.2.0
 langchain-chroma>=0.1.4
 langchain-text-splitters>=0.3.0
 
-# --- Vector store ---
+# --- Vector store & local embeddings ---
 chromadb>=0.5.0
+fastembed>=0.4.0
 
 # --- Web search fallback ---
 ddgs>=9.0.0

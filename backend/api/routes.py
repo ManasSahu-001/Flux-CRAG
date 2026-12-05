@@ -26,8 +26,11 @@ def health() -> dict:
     return {
         "status": status,
         "app": settings.app_name,
-        "llm_model": settings.llm_model,
-        "embedding_model": settings.embedding_model,
+        "llm_provider": settings.llm_provider,
+        "llm_model": settings.active_llm_model,
+        "embedding_provider": settings.embedding_provider,
+        "embedding_model": settings.active_embedding_model,
+        "web_search_provider": settings.web_search_provider,
         "chunks_indexed": chunks,
     }
 

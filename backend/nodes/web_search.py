@@ -1,4 +1,5 @@
-"""Web search node: DuckDuckGo fallback used when local retrieval fails the relevance check."""
+"""Web search node: DuckDuckGo (default) or Tavily fallback when local retrieval fails grading."""
+import httpx
 from ddgs import DDGS
 from langchain_core.documents import Document
 
@@ -7,12 +8,43 @@ from backend.events import NodeName, Status, build_event, emit
 from backend.state import GraphState
 
 SNIPPET_PREVIEW_CHARS = 160
+TAVILY_SEARCH_URL = "https://api.tavily.com/search"
+
+
+def _search_tavily(query: str, max_results: int, api_key: str) -> list[dict]:
+    """Query Tavily's REST search API and normalize hits to title/href/body dicts."""
+    response = httpx.post(
+        TAVILY_SEARCH_URL,
+        json={
+            "api_key": api_key,
+            "query": query,
+            "max_results": max_results,
+            "search_depth": "basic",
+        },
+        timeout=15.0,
+    )
+    response.raise_for_status()
+    results = response.json().get("results", [])
+    return [
+        {
+            "title": item.get("title") or item.get("url", ""),
+            "href": item.get("url", ""),
+            "body": item.get("content", ""),
+        }
+        for item in results
+    ]
 
 
 def _search_web(query: str, max_results: int) -> list[dict]:
-    """Run a DuckDuckGo text search. Returns dicts with title, href and body keys."""
-    backend = get_settings().web_search_backend
-    return list(DDGS().text(query, max_results=max_results, backend=backend))
+    """Run web search using the configured provider. Returns dicts with title, href and body keys."""
+    settings = get_settings()
+    if settings.web_search_provider == "tavily":
+        api_key = settings.tavily_api_key.strip()
+        if not api_key:
+            raise ValueError("TAVILY_API_KEY must be set when WEB_SEARCH_PROVIDER=tavily.")
+        return _search_tavily(query, max_results, api_key)
+
+    return list(DDGS().text(query, max_results=max_results, backend=settings.web_search_backend))
 
 
 def _to_documents(results: list[dict]) -> list[Document]:
@@ -42,13 +74,14 @@ def web_search(state: GraphState) -> dict:
     settings = get_settings()
     query = state.get("search_query") or state["question"]
     existing = state.get("documents", [])
+    provider_label = "Tavily" if settings.web_search_provider == "tavily" else "DuckDuckGo"
 
     emit(
         build_event(
             NodeName.WEB_SEARCH,
             Status.STARTED,
-            "Web search fallback: querying DuckDuckGo...",
-            {"query": query},
+            f"Web search fallback: querying {provider_label}...",
+            {"query": query, "provider": settings.web_search_provider},
         )
     )
 
