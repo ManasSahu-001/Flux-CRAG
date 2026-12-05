@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
+import { useState } from "react";
 import { ExternalLink, FileText, Globe } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardLabel, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-const STATUS_VARIANT = { idle: "muted", running: "success", done: "default", error: "danger" };
+const STATUS_VARIANT = { idle: "muted", running: "default", done: "success", error: "danger" };
 
 function renderWithCitations(text, setActive) {
   return text.split(/(\[\d+\])/g).map((part, index) => {
@@ -20,7 +19,7 @@ function renderWithCitations(text, setActive) {
         onMouseLeave={() => setActive(null)}
         onFocus={() => setActive(id)}
         onBlur={() => setActive(null)}
-        className="mx-0.5 inline-flex h-[1.25em] min-w-[1.5em] -translate-y-[0.15em] items-center justify-center rounded-sm border border-fern-400/60 bg-fern-400/15 px-1 font-mono text-[0.62em] text-spark-200 transition-colors hover:bg-spark-200 hover:text-moss-950"
+        className="mx-0.5 inline-flex h-[1.3em] min-w-[1.5em] -translate-y-[0.1em] items-center justify-center rounded border border-indigo-200 bg-indigo-50 px-1 font-mono text-[0.72em] font-medium text-indigo-700 transition-colors hover:bg-indigo-600 hover:text-white"
       >
         {id}
       </button>
@@ -30,89 +29,83 @@ function renderWithCitations(text, setActive) {
 
 export default function AnswerPanel({ question, answer, status, sources, error }) {
   const [active, setActive] = useState(null);
-  const listRef = useRef(null);
   const running = status === "running";
 
-  useEffect(() => {
-    const cards = listRef.current?.querySelectorAll("[data-source]");
-    if (!cards || cards.length === 0) return;
-    const tween = gsap.fromTo(
-      cards,
-      { opacity: 0, y: 16 },
-      { opacity: 1, y: 0, duration: 0.55, stagger: 0.09, ease: "power3.out" }
-    );
-    return () => tween.kill();
-  }, [sources.length]);
-
   return (
-    <Card data-reveal>
+    <Card>
       <CardHeader>
-        <div className="flex items-center gap-3">
-          <CardLabel>Generation</CardLabel>
-          <CardTitle>Grounded answer</CardTitle>
+        <div className="flex items-center gap-2.5">
+          <CardTitle>Answer</CardTitle>
+          {sources.length > 0 && (
+            <span className="text-xs text-slate-400">
+              {sources.length} {sources.length === 1 ? "source" : "sources"} cited
+            </span>
+          )}
         </div>
-        <Badge variant={STATUS_VARIANT[status]}>{status}</Badge>
+        <Badge variant={STATUS_VARIANT[status] ?? "muted"}>{status}</Badge>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-4">
         {question && (
-          <p className="font-mono text-xs text-bone-500">
-            <span className="text-spark-200">{">"}</span> {question}
+          <p className="rounded-lg border border-slate-100 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-600">
+            {question}
           </p>
         )}
 
         {status === "idle" && (
-          <p className="text-sm leading-relaxed text-bone-500">
-            Ask a question above. The answer streams here token by token, with citations tied to verified sources.
+          <p className="text-sm leading-relaxed text-slate-500">
+            Ask a question above to run the Corrective RAG pipeline. Retrieved chunks are graded locally before
+            generating a grounded answer, falling back to web search only when local context is insufficient.
           </p>
         )}
 
         {running && !answer && (
-          <div className="space-y-2.5">
-            <div className="shimmer h-3.5 w-11/12 rounded-sm" />
-            <div className="shimmer h-3.5 w-9/12 rounded-sm" />
-            <div className="shimmer h-3.5 w-7/12 rounded-sm" />
+          <div className="space-y-2.5 py-1">
+            <div className="shimmer h-3.5 w-11/12 rounded" />
+            <div className="shimmer h-3.5 w-9/12 rounded" />
+            <div className="shimmer h-3.5 w-7/12 rounded" />
           </div>
         )}
 
         {answer && (
-          <p
+          <div
             className={cn(
-              "whitespace-pre-wrap font-display text-[1.08rem] leading-[1.75] text-bone-100",
+              "whitespace-pre-wrap text-[15px] leading-7 text-slate-800",
               running && "caret"
             )}
           >
             {renderWithCitations(answer, setActive)}
-          </p>
+          </div>
         )}
 
         {error && (
-          <p className="rounded-md border border-rust-400/40 bg-rust-400/10 p-3 font-mono text-xs leading-relaxed text-rust-400">
+          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-rose-700">
             {error}
           </p>
         )}
 
         {sources.length > 0 && (
-          <div>
-            <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-fern-300">Verified sources</p>
-            <ul ref={listRef} className="grid gap-2.5 sm:grid-cols-2">
+          <div className="border-t border-slate-100 pt-4">
+            <p className="mb-2.5 text-xs font-semibold text-slate-700">Verified sources</p>
+            <ul className="grid gap-2.5 sm:grid-cols-2">
               {sources.map((source) => (
                 <li
                   key={source.id}
-                  data-source
                   className={cn(
-                    "rounded-md border p-3 transition-colors duration-300",
-                    active === source.id ? "border-spark-200 bg-moss-800" : "border-moss-700 bg-moss-850/70"
+                    "rounded-lg border p-3 transition-colors duration-150",
+                    active === source.id
+                      ? "border-indigo-400 bg-indigo-50/50"
+                      : "border-slate-200 bg-slate-50/50"
                   )}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] text-spark-200">[{source.id}]</span>
-                    <Badge variant={source.origin === "web" ? "warn" : "default"}>
+                    <span className="font-mono text-xs font-semibold text-indigo-600">[{source.id}]</span>
+                    <Badge variant={source.origin === "web" ? "warn" : "success"}>
                       {source.origin === "web" ? <Globe className="size-3" /> : <FileText className="size-3" />}
                       {source.origin}
                     </Badge>
                   </div>
-                  <p className="mt-2 truncate text-sm text-bone-100" title={source.title}>
+                  <p className="mt-2 truncate text-sm font-medium text-slate-900" title={source.title}>
                     {source.title}
                   </p>
                   {source.origin === "web" ? (
@@ -120,13 +113,13 @@ export default function AnswerPanel({ question, answer, status, sources, error }
                       href={source.location}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 flex items-center gap-1 font-mono text-[10px] text-bone-500 transition-colors hover:text-spark-200"
+                      className="mt-1 flex items-center gap-1 font-mono text-[11px] text-slate-500 transition-colors hover:text-indigo-600"
                     >
                       <ExternalLink className="size-3 shrink-0" />
                       <span className="truncate">{source.location}</span>
                     </a>
                   ) : (
-                    <p className="mt-1 truncate font-mono text-[10px] text-bone-500">{source.location}</p>
+                    <p className="mt-1 truncate font-mono text-[11px] text-slate-500">{source.location}</p>
                   )}
                 </li>
               ))}

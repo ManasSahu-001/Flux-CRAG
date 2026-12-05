@@ -1,112 +1,115 @@
 /* Agent graph. State classes are driven by data-state on .gwrap. */
 .gwrap {
-  transition: opacity 0.5s ease;
+  transition: opacity 0.35s ease;
 }
 .gwrap .body {
-  fill: var(--color-moss-850);
-  stroke: var(--color-moss-600);
-  stroke-width: 1.2;
-  transition: fill 0.45s ease, stroke 0.45s ease;
+  fill: #ffffff;
+  stroke: #cbd5e1;
+  stroke-width: 1.5;
+  transition: fill 0.3s ease, stroke 0.3s ease;
 }
 .gwrap .ring {
   fill: none;
-  stroke: var(--color-spark-200);
-  stroke-width: 1.5;
+  stroke: #4f46e5;
+  stroke-width: 1.75;
   opacity: 0;
 }
 .gwrap .index {
-  fill: var(--color-bone-500);
+  fill: #94a3b8;
   font: 500 9px var(--font-mono);
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
 }
 .gwrap .label {
-  fill: var(--color-bone-100);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 500;
+  fill: #0f172a;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
 }
 .gwrap .caption {
-  fill: var(--color-bone-500);
+  fill: #64748b;
   font: 500 8.5px var(--font-mono);
-  letter-spacing: 0.22em;
-  transition: fill 0.4s ease;
+  letter-spacing: 0.16em;
+  transition: fill 0.3s ease;
 }
 .gwrap .dot {
-  fill: var(--color-moss-600);
-  transition: fill 0.4s ease;
+  fill: #cbd5e1;
+  transition: fill 0.3s ease;
 }
 
 .gwrap[data-state="active"] .body {
-  fill: #263119;
-  stroke: var(--color-spark-200);
-  filter: url(#glow);
+  fill: #eef2ff;
+  stroke: #4f46e5;
+  stroke-width: 1.75;
 }
 .gwrap[data-state="active"] .caption,
 .gwrap[data-state="active"] .dot {
-  fill: var(--color-spark-200);
+  fill: #4338ca;
 }
+
 .gwrap[data-state="done"] .body {
-  fill: #1e2814;
-  stroke: var(--color-fern-400);
+  fill: #ecfdf5;
+  stroke: #10b981;
 }
 .gwrap[data-state="done"] .caption,
 .gwrap[data-state="done"] .dot {
-  fill: var(--color-fern-300);
+  fill: #047857;
 }
+
 .gwrap[data-state="warn"] .body {
-  stroke: var(--color-ochre-400);
+  fill: #fffbeb;
+  stroke: #d97706;
 }
 .gwrap[data-state="warn"] .caption,
 .gwrap[data-state="warn"] .dot {
-  fill: var(--color-ochre-400);
+  fill: #b45309;
 }
+
 .gwrap[data-state="skipped"] {
-  opacity: 0.32;
+  opacity: 0.42;
 }
 
 .gedgewrap {
-  transition: opacity 0.5s ease;
+  transition: opacity 0.35s ease;
 }
 .gedgewrap[data-dim="true"] {
-  opacity: 0.3;
+  opacity: 0.35;
 }
 .gedge-base {
-  stroke: var(--color-moss-600);
+  stroke: #cbd5e1;
   stroke-width: 1.6;
-  transition: stroke 0.5s ease;
+  transition: stroke 0.35s ease;
 }
 .gedge-base[data-taken="true"] {
-  stroke: var(--color-fern-400);
+  stroke: #4f46e5;
 }
 .gflow {
-  stroke: var(--color-spark-200);
-  stroke-width: 2.6;
+  stroke: #4f46e5;
+  stroke-width: 2.5;
   stroke-linecap: round;
   opacity: 0;
-  filter: url(#glow);
 }
 .gpacket {
-  fill: var(--color-spark-200);
+  fill: #4f46e5;
   opacity: 0;
-  filter: url(#glow);
 }
 .glabel rect {
-  fill: var(--color-moss-900);
-  stroke: var(--color-moss-600);
-  transition: stroke 0.4s ease;
+  fill: #ffffff;
+  stroke: #cbd5e1;
+  transition: stroke 0.3s ease, fill 0.3s ease;
 }
 .glabel text {
-  fill: var(--color-bone-500);
+  fill: #64748b;
   font: 500 9px var(--font-mono);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   text-anchor: middle;
   dominant-baseline: central;
-  transition: fill 0.4s ease;
+  transition: fill 0.3s ease;
 }
 .glabel[data-taken="true"] rect {
-  stroke: var(--color-fern-400);
+  fill: #eef2ff;
+  stroke: #818cf8;
 }
 .glabel[data-taken="true"] text {
-  fill: var(--color-spark-200);
+  fill: #4338ca;
 }

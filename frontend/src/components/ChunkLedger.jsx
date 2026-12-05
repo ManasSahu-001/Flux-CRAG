@@ -1,5 +1,3 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
 import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -21,63 +19,46 @@ function Verdict({ grade }) {
 }
 
 export default function ChunkLedger({ retrieved, grades, webResults }) {
-  const listRef = useRef(null);
-
-  useEffect(() => {
-    const root = listRef.current;
-    if (!root) return;
-    const rows = root.querySelectorAll("[data-row]");
-    const bars = root.querySelectorAll("[data-bar]");
-    if (rows.length === 0) return;
-    const rowTween = gsap.fromTo(
-      rows,
-      { opacity: 0, y: 14 },
-      { opacity: 1, y: 0, duration: 0.5, stagger: 0.08, ease: "power3.out" }
-    );
-    const barTween = gsap.fromTo(
-      bars,
-      { scaleX: 0 },
-      { scaleX: 1, duration: 0.9, stagger: 0.08, delay: 0.2, ease: "power2.out", transformOrigin: "left center" }
-    );
-    return () => {
-      rowTween.kill();
-      barTween.kill();
-    };
-  }, [retrieved]);
-
   const verified = grades.filter((grade) => grade.relevant).length;
 
   return (
-    <ScrollArea className="h-[560px]">
-      <div ref={listRef} className="space-y-5 p-5">
+    <ScrollArea className="h-[580px]">
+      <div className="space-y-5 p-4 sm:p-5">
         {retrieved.length === 0 ? (
-          <EmptyState text="Retrieved chunks and the grader's verdicts appear here" />
+          <EmptyState text="Retrieved local chunks, distance scores, and grader verdicts appear here." />
         ) : (
           <>
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-fern-300">Retrieval ledger</span>
-              <span className="font-mono text-[11px] text-bone-300">
-                {grades.length > 0 ? `${verified} of ${retrieved.length} verified` : "grading in progress"}
+              <span className="text-xs font-semibold text-slate-700">Local retrieval</span>
+              <span className="font-mono text-xs text-slate-500">
+                {grades.length > 0 ? `${verified}/${retrieved.length} verified` : "grading..."}
               </span>
             </div>
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               {retrieved.map((chunk, index) => (
-                <li key={`${chunk.source}-${index}`} data-row className="rounded-md border border-moss-700 bg-moss-850/70 p-3">
+                <li
+                  key={`${chunk.source}-${index}`}
+                  className="rounded-lg border border-slate-200 bg-slate-50/50 p-3"
+                >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-mono text-[11px] text-bone-300">
-                      <span className="mr-2 text-bone-500">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="truncate font-mono text-xs font-medium text-slate-700">
+                      <span className="mr-2 text-slate-400">{String(index + 1).padStart(2, "0")}</span>
                       {chunk.source}
                     </span>
                     <Verdict grade={grades[index]} />
                   </div>
                   <div className="mt-2.5 flex items-center gap-3">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-moss-700">
-                      <div data-bar className="bar-fill h-full rounded-full" style={{ width: `${proximity(chunk.distance) * 100}%` }} />
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                      <div className="bar-fill h-full rounded-full" style={{ width: `${proximity(chunk.distance) * 100}%` }} />
                     </div>
-                    <span className="font-mono text-[10px] tabular-nums text-bone-500">d={chunk.distance.toFixed(3)}</span>
+                    <span className="font-mono text-[11px] tabular-nums text-slate-500">d={chunk.distance.toFixed(3)}</span>
                   </div>
-                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-bone-300">{chunk.preview}</p>
-                  {grades[index] && <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-bone-500">{grades[index].reason}</p>}
+                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600">{chunk.preview}</p>
+                  {grades[index] && (
+                    <p className="mt-1.5 border-t border-slate-200/70 pt-1.5 text-[11px] leading-relaxed text-slate-500">
+                      {grades[index].reason}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
@@ -85,21 +66,21 @@ export default function ChunkLedger({ retrieved, grades, webResults }) {
         )}
 
         {webResults.length > 0 && (
-          <div data-row>
-            <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-ochre-400">Web fallback results</p>
+          <div>
+            <p className="mb-2.5 text-xs font-semibold text-amber-700">Web fallback results</p>
             <ul className="space-y-2">
               {webResults.map((result) => (
-                <li key={result.url} className="rounded-md border border-moss-700 bg-moss-850/70 p-3">
+                <li key={result.url} className="rounded-lg border border-amber-200/80 bg-amber-50/40 p-3">
                   <a
                     href={result.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-2 text-sm text-bone-100 transition-colors hover:text-spark-200"
+                    className="flex items-center gap-1.5 text-sm font-medium text-slate-900 transition-colors hover:text-indigo-600"
                   >
-                    <ExternalLink className="size-3.5 shrink-0" />
+                    <ExternalLink className="size-3.5 shrink-0 text-slate-400" />
                     <span className="truncate">{result.title}</span>
                   </a>
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-bone-500">{result.snippet}</p>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">{result.snippet}</p>
                 </li>
               ))}
             </ul>

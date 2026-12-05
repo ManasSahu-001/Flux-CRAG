@@ -1,69 +1,55 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
 import { Cpu, Database, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import CountUp from "@/components/CountUp";
 
 function BrandMark() {
   return (
-    <svg viewBox="0 0 48 48" className="size-10" aria-hidden="true">
-      <path d="M24 3 42 13.5v21L24 45 6 34.5v-21z" fill="none" stroke="var(--color-fern-400)" strokeWidth="1.6" />
-      <path
-        d="M13 29c4-9 8-9 11-4s7 5 11-6"
-        fill="none"
-        stroke="var(--color-spark-200)"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-      <circle cx="35" cy="19" r="2.6" fill="var(--color-spark-200)" />
-    </svg>
+    <div className="grid size-8 place-items-center rounded-lg bg-indigo-600 text-white shadow-xs">
+      <svg viewBox="0 0 24 24" className="size-4.5" aria-hidden="true">
+        <path
+          d="M4 16c3-7 6-7 8-3s5 4 8-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <circle cx="20" cy="8" r="2" fill="currentColor" />
+      </svg>
+    </div>
   );
 }
 
 export default function Header({ health }) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from("[data-head]", { opacity: 0, y: -14, duration: 0.7, stagger: 0.08, ease: "power3.out" });
-    }, ref);
-    return () => ctx.revert();
-  }, []);
-
   const online = health && health.status === "ok";
 
   return (
-    <header ref={ref} className="border-b border-moss-700/80 bg-moss-950/60 backdrop-blur">
-      <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8">
-        <div data-head className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-3">
           <BrandMark />
-          <div>
-            <h1 className="font-display text-2xl font-medium leading-none tracking-tight">
-              Flux<span className="text-spark-200">-</span>CRAG
-            </h1>
-            <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.24em] text-bone-500">
-              Corrective retrieval control room
-            </p>
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="text-base font-semibold tracking-tight text-slate-900">Flux-CRAG</h1>
+            <span className="hidden text-xs text-slate-400 sm:inline">Corrective RAG Inspector</span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge data-head variant={online ? "success" : health ? "warn" : "muted"}>
+          <Badge variant={online ? "success" : health ? "warn" : "muted"}>
             <span className={`size-1.5 rounded-full bg-current ${online ? "animate-pulse" : ""}`} />
             {health ? health.status : "connecting"}
           </Badge>
-          <Badge data-head variant="default">
-            <Cpu className="size-3" />
+          <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[11px] text-slate-600 sm:inline-flex">
+            <Cpu className="size-3 text-slate-400" />
             {health?.llm_model ?? "llm"}
-          </Badge>
-          <Badge data-head variant="default">
-            <Layers className="size-3" />
+          </span>
+          <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[11px] text-slate-600 md:inline-flex">
+            <Layers className="size-3 text-slate-400" />
             {health?.embedding_model ?? "embeddings"}
-          </Badge>
-          <Badge data-head variant="muted">
-            <Database className="size-3" />
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[11px] text-slate-600">
+            <Database className="size-3 text-slate-400" />
             <CountUp value={health?.chunks_indexed ?? null} /> chunks
-          </Badge>
+          </span>
         </div>
       </div>
     </header>

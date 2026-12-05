@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import gsap from "gsap";
+import { useEffect, useMemo, useState } from "react";
 import AgentGraph from "@/components/AgentGraph";
 import AnswerPanel from "@/components/AnswerPanel";
 import ChunkLedger from "@/components/ChunkLedger";
@@ -8,7 +7,6 @@ import Header from "@/components/Header";
 import KnowledgeBase from "@/components/KnowledgeBase";
 import RunSummary from "@/components/RunSummary";
 import TelemetryTimeline from "@/components/TelemetryTimeline";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAgentRun } from "@/hooks/useAgentRun";
@@ -20,19 +18,11 @@ export default function App() {
   const [topology, setTopology] = useState(null);
   const [knowledge, setKnowledge] = useState(null);
   const [tab, setTab] = useState("telemetry");
-  const rootRef = useRef(null);
 
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => setHealth({ status: "offline" }));
     fetchGraph().then(setTopology).catch(() => setTopology(null));
     fetchKnowledgeBase().then(setKnowledge).catch(() => setKnowledge(null));
-  }, []);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from("[data-reveal]", { opacity: 0, y: 28, duration: 0.85, stagger: 0.12, ease: "power3.out", delay: 0.15 });
-    }, rootRef);
-    return () => ctx.revert();
   }, []);
 
   const labelOf = useMemo(() => {
@@ -46,14 +36,14 @@ export default function App() {
   };
 
   return (
-    <div ref={rootRef} className="field-bg grain min-h-screen">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <Header health={health} />
 
-      <main className="mx-auto grid max-w-[1500px] gap-5 px-5 pb-14 pt-5 lg:px-8">
+      <main className="mx-auto grid max-w-[1440px] gap-4 px-4 pb-12 pt-5 sm:px-6 lg:px-8">
         <CommandBar onRun={handleRun} running={state.status === "running"} />
 
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(380px,1fr)]">
-          <div className="grid content-start gap-5">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(380px,1fr)]">
+          <div className="grid gap-4">
             <AgentGraph topology={topology} nodes={state.nodes} order={state.order} status={state.status} />
             <RunSummary final={state.final} elapsed={state.elapsed} labelOf={labelOf} />
             <AnswerPanel
@@ -65,15 +55,33 @@ export default function App() {
             />
           </div>
 
-          <Card data-reveal className="h-fit xl:sticky xl:top-5">
+          <Card className="xl:sticky xl:top-[72px]">
             <Tabs value={tab} onValueChange={setTab}>
               <TabsList>
                 <TabsTrigger value="telemetry">
                   Telemetry
-                  {state.timeline.length > 0 && <Badge variant="muted" className="ml-2">{state.timeline.length}</Badge>}
+                  {state.timeline.length > 0 && (
+                    <span className="rounded-full bg-slate-200/80 px-1.5 py-px font-mono text-[10px] text-slate-700">
+                      {state.timeline.length}
+                    </span>
+                  )}
                 </TabsTrigger>
-                <TabsTrigger value="ledger">Ledger</TabsTrigger>
-                <TabsTrigger value="knowledge">Knowledge</TabsTrigger>
+                <TabsTrigger value="ledger">
+                  Ledger
+                  {state.retrieved.length > 0 && (
+                    <span className="rounded-full bg-slate-200/80 px-1.5 py-px font-mono text-[10px] text-slate-700">
+                      {state.retrieved.length}
+                    </span>
+                  )}
+                </TabsTrigger>
+                <TabsTrigger value="knowledge">
+                  Knowledge
+                  {knowledge?.sources?.length > 0 && (
+                    <span className="rounded-full bg-slate-200/80 px-1.5 py-px font-mono text-[10px] text-slate-700">
+                      {knowledge.sources.length}
+                    </span>
+                  )}
+                </TabsTrigger>
               </TabsList>
               <TabsContent value="telemetry">
                 <TelemetryTimeline timeline={state.timeline} labelOf={labelOf} />

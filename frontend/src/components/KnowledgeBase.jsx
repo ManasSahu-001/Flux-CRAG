@@ -1,27 +1,12 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import EmptyState from "@/components/EmptyState";
 import CountUp from "@/components/CountUp";
 
 export default function KnowledgeBase({ data }) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    if (!data || !ref.current) return;
-    const bars = ref.current.querySelectorAll("[data-kb-bar]");
-    const tween = gsap.fromTo(
-      bars,
-      { scaleX: 0 },
-      { scaleX: 1, duration: 1, stagger: 0.1, ease: "power3.out", transformOrigin: "left center" }
-    );
-    return () => tween.kill();
-  }, [data]);
-
   if (!data) {
     return (
-      <div className="p-5">
-        <EmptyState text="Loading knowledge base" />
+      <div className="p-4 sm:p-5">
+        <EmptyState text="Loading indexed knowledge base..." />
       </div>
     );
   }
@@ -29,26 +14,29 @@ export default function KnowledgeBase({ data }) {
   const max = Math.max(...data.sources.map((s) => s.chunks), 1);
 
   return (
-    <ScrollArea className="h-[560px]">
-      <div ref={ref} className="space-y-5 p-5">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-fern-300">Local ChromaDB collection</p>
-            <p className="mt-2 font-display text-4xl tracking-tight text-bone-100">
+    <ScrollArea className="h-[580px]">
+      <div className="space-y-5 p-4 sm:p-5">
+        <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+          <p className="text-xs font-medium text-slate-500">Local ChromaDB collection</p>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="font-mono text-3xl font-semibold tracking-tight text-slate-900">
               <CountUp value={data.total_chunks} />
-            </p>
-            <p className="font-mono text-[11px] text-bone-500">chunks across {data.sources.length} documents</p>
+            </span>
+            <span className="text-xs text-slate-500">
+              chunks across {data.sources.length} {data.sources.length === 1 ? "document" : "documents"}
+            </span>
           </div>
         </div>
+
         <ul className="space-y-3">
           {data.sources.map((source) => (
             <li key={source.source}>
-              <div className="flex items-center justify-between font-mono text-[11px] text-bone-300">
+              <div className="flex items-center justify-between font-mono text-xs text-slate-700">
                 <span className="truncate">{source.source}</span>
-                <span className="tabular-nums text-bone-500">{source.chunks}</span>
+                <span className="tabular-nums text-slate-500">{source.chunks}</span>
               </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-moss-700">
-                <div data-kb-bar className="bar-fill h-full rounded-full" style={{ width: `${(source.chunks / max) * 100}%` }} />
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                <div className="bar-fill h-full rounded-full" style={{ width: `${(source.chunks / max) * 100}%` }} />
               </div>
             </li>
           ))}

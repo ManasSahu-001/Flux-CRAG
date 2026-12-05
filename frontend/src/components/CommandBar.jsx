@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
-import { LoaderCircle, Play } from "lucide-react";
+import { LoaderCircle, Play, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 const PRESETS = [
-  { label: "Grounded in local KB", question: "How do conditional edges work in LangGraph?" },
-  { label: "Retrieval evaluator", question: "What does the retrieval evaluator do in CRAG?" },
-  { label: "Forces web fallback", question: "Who won the 2022 FIFA World Cup?" },
+  { label: "LangGraph conditional edges", question: "How do conditional edges work in LangGraph?" },
+  { label: "CRAG retrieval evaluator", question: "What does the retrieval evaluator do in CRAG?" },
+  { label: "Web fallback: 2022 World Cup", question: "Who won the 2022 FIFA World Cup?" },
 ];
 
 export default function CommandBar({ onRun, running }) {
@@ -26,34 +26,34 @@ export default function CommandBar({ onRun, running }) {
   };
 
   return (
-    <Card data-reveal className="p-4">
-      <form onSubmit={submit} className="flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="flex flex-1 items-center gap-3 rounded-md border border-moss-600 bg-moss-950/70 px-4 transition-colors focus-within:border-spark-200/70">
-          <span className="font-mono text-sm text-spark-200">{">"}</span>
+    <Card className="p-3.5 sm:p-4">
+      <form onSubmit={submit} className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <div className="flex flex-1 items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 transition-colors focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/15">
+          <Search className="size-4 shrink-0 text-slate-400" />
           <input
             ref={inputRef}
             value={value}
             onChange={(event) => setValue(event.target.value)}
             maxLength={500}
-            placeholder="Ask the agent a question..."
+            placeholder="Ask a question across your local knowledge base or web..."
             aria-label="Question"
-            className="h-12 w-full bg-transparent font-mono text-sm text-bone-100 outline-none placeholder:text-bone-500"
+            className="h-10 w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
           />
         </div>
-        <Button type="submit" disabled={running || !value.trim()} className="h-12 min-w-44">
+        <Button type="submit" disabled={running || !value.trim()} className="h-10 shrink-0 px-5">
           {running ? <LoaderCircle className="animate-spin" /> : <Play />}
-          {running ? "Agent running" : "Run agent"}
+          {running ? "Running..." : "Run agent"}
         </Button>
       </form>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-bone-500">Try</span>
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs font-medium text-slate-400">Examples:</span>
         {PRESETS.map((preset) => (
           <button
             key={preset.label}
             type="button"
             onClick={() => pick(preset.question)}
-            className="rounded-sm border border-moss-600 px-2.5 py-1 font-mono text-[11px] text-bone-300 transition-colors hover:border-fern-400 hover:bg-moss-800 hover:text-bone-100"
+            className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-600 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
           >
             {preset.label}
           </button>
