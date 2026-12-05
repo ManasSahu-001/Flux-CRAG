@@ -40,7 +40,8 @@ A standard RAG pipeline retrieves text and passes it to the language model even 
 - **Self-correction.** If too few chunks pass grading, the agent rewrites the question into a search-friendly query and uses web search as a fallback.
 - **Grounded, cited answers.** The final answer is written only from verified context and cites its sources as [1], [2], and so on. It is streamed token by token.
 - **No guessing.** If no usable context exists, the language model is not called. The agent states that it could not find reliable information.
-- **Fully local.** The LLM and embeddings run in Ollama, vectors are stored in ChromaDB on disk, and no API keys or cloud services are needed. Web search is the only network call, and only on the fallback path.
+- **Local-first with optional cloud acceleration.** Runs 100% locally via Ollama (`llama3.1:8b`, `nomic-embed-text`) and disk-backed ChromaDB by default, or switches cleanly via environment variables to the **Groq API** for low-latency inference, **FastEmbed** (`BAAI/bge-small-en-v1.5`) for container-native ONNX embeddings, and the **Tavily Search API** for reliable web fallback.
+- **Public-ready API protection.** Includes per-IP sliding-window rate limiting and a concurrent-run guard on `/api/ask`.
 - **Observable by design.** Every node emits structured events that are streamed to the dashboard and the command line.
 - **Resilient.** Expected failures (offline, empty search results, LLM errors) are reported as events and the run continues instead of crashing.
 
@@ -49,12 +50,13 @@ A standard RAG pipeline retrieves text and passes it to the language model even 
 | Layer | Technology | Role |
 |---|---|---|
 | Orchestration | LangGraph, LangChain | State machine with a conditional corrective edge |
-| LLM and embeddings | Ollama (`llama3.1:8b`, `nomic-embed-text`) | Grading, rewriting, answering and embedding, all local |
+| LLM | Ollama (`llama3.1:8b`) or Groq API (`openai/gpt-oss-20b`) | Grading, rewriting and cited answer generation |
+| Embeddings | Ollama (`nomic-embed-text`) or FastEmbed (`BAAI/bge-small-en-v1.5`) | Local or container-native vector embeddings |
 | Vector store | ChromaDB (persistent) | Local similarity search |
-| Web fallback | ddgs | Meta-search used when local knowledge is insufficient |
-| Backend | FastAPI, Uvicorn, Server-Sent Events | API and live event streaming |
-| Frontend | React 18, Vite, Tailwind CSS v4, GSAP, Radix UI | The dashboard |
-| Testing | Pytest | 42 tests that need neither Ollama nor internet access |
+| Web fallback | `ddgs` (with page excerpt enrichment) or Tavily API | Fallback retrieval when local knowledge is insufficient |
+| Backend | FastAPI, Uvicorn, Server-Sent Events | API, rate limiting and live event streaming |
+| Frontend | React 18, Vite, Tailwind CSS v4, GSAP, Radix UI | Clean light inspection dashboard |
+| Testing | Pytest | 52 unit and API tests that need neither Ollama nor internet access |
 
 ## How it works
 
@@ -276,16 +278,26 @@ Copy `.env.example` to `.env`. Every setting has a default.
 | Variable | Default | Meaning |
 |---|---|---|
 | `HOST`, `PORT` | `127.0.0.1`, `8000` | Where the server listens |
+| `LLM_PROVIDER` | `ollama` | Chat provider: `ollama` (local) or `groq` (Groq API) |
+| `EMBEDDING_PROVIDER` | `ollama` | Embedding provider: `ollama` or `fastembed` |
+| `WEB_SEARCH_PROVIDER` | `ddgs` | Web fallback provider: `ddgs` or `tavily` (Tavily API) |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama endpoint |
-| `LLM_MODEL` | `llama3.1:8b` | Chat model for grading, rewriting and answering |
-| `EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model |
+| `LLM_MODEL` | `llama3.1:8b` | Ollama chat model for grading, rewriting and answering |
+| `EMBEDDING_MODEL` | `nomic-embed-text` | Ollama embedding model |
 | `LLM_TEMPERATURE` | `0.0` | Keep at 0 for stable grading |
+| `GROQ_API_KEY` | `""` | API key when `LLM_PROVIDER=groq` |
+| `GROQ_MODEL` | `openai/gpt-oss-20b` | Groq chat model ID |
+| `FASTEMBED_MODEL` | `BAAI/bge-small-en-v1.5` | ONNX embedding model when `EMBEDDING_PROVIDER=fastembed` |
+| `TAVILY_API_KEY` | `""` | API key when `WEB_SEARCH_PROVIDER=tavily` |
 | `COLLECTION_NAME` | `flux_crag_docs` | ChromaDB collection name |
 | `RETRIEVAL_K` | `4` | Chunks fetched per query |
 | `CHUNK_SIZE`, `CHUNK_OVERLAP` | `800`, `120` | Chunking used during ingestion |
 | `MIN_RELEVANT_DOCS` | `1` | Chunks that must pass grading to skip the corrective path |
 | `WEB_SEARCH_MAX_RESULTS` | `3` | Web results fetched on fallback |
 | `WEB_SEARCH_BACKEND` | `auto` | ddgs engine: `auto`, `bing`, `yahoo`, `duckduckgo`, `brave`, `google` or `mojeek` |
+| `RATE_LIMIT_REQUESTS` | `10` | Max `/api/ask` requests per IP per window (`0` disables) |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding-window duration in seconds |
+| `MAX_CONCURRENT_RUNS` | `4` | Max simultaneous active agent runs |
 | `MAX_REWRITE_ATTEMPTS` | `2` | Reserved for a future retry loop; not used yet |
 
 ## API reference
@@ -322,14 +334,16 @@ data: {"type": "final", "answer": "...", "sources": [...], "path": ["retrieve", 
 ~~~text
 Flux-CRAG/
 ├── backend/
-│   ├── api/routes.py        # health, graph, knowledge-base and SSE ask endpoints
+│   ├── api/
+│   │   ├── rate_limit.py    # per-IP sliding-window limiter for /api/ask
+│   │   └── routes.py        # health, graph, knowledge-base and SSE ask endpoints
 │   ├── ingestion/           # loader, chunker, indexer
 │   ├── nodes/               # retriever, grader, rewriter, web_search, generator
 │   ├── config.py            # typed settings loaded from .env
-│   ├── embeddings.py        # Ollama embeddings
+│   ├── embeddings.py        # Ollama and FastEmbed embedding factories
 │   ├── events.py            # event vocabulary and safe emitter
 │   ├── graph.py             # LangGraph assembly and topology
-│   ├── llm.py               # Ollama chat model
+│   ├── llm.py               # Ollama and Groq LLM factories
 │   ├── main.py              # FastAPI app, also serves the dashboard
 │   ├── prompts.py           # grader, rewriter and generator prompts
 │   ├── routing.py           # conditional edge
@@ -341,8 +355,10 @@ Flux-CRAG/
 ├── data/documents/          # knowledge base source files
 ├── docs/                    # architecture notes and exported graph diagram
 ├── scripts/                 # ingest, healthcheck, ask
-├── tests/                   # test suite
+├── tests/                   # test suite (52 tests)
 ├── .env.example
+├── Dockerfile
+├── render.yaml
 ├── requirements.txt
 └── README.md
 ~~~
@@ -353,7 +369,7 @@ Flux-CRAG/
 python -m pytest -q
 ~~~
 
-The suite has 42 tests and needs neither Ollama nor internet access. It covers ingestion, the retriever, the grader (including error safety and the relevance threshold), the rewriter, routing, web search resilience, the generator's no-context guard, the compiled graph's topology, the runner's end-to-end routing with fake nodes, the API endpoints, SSE streaming and dashboard serving.
+The suite has 52 tests and needs neither Ollama nor internet access. It covers ingestion, the retriever, the grader (including error safety and the relevance threshold), the rewriter, routing, web search enrichment and Tavily/ddgs fallback resilience, provider factories (Groq, FastEmbed), API rate limiting and concurrency guards, the generator's no-context guard, the compiled graph's topology, the runner's end-to-end routing with fake nodes, the API endpoints, SSE streaming and dashboard serving.
 
 ## Troubleshooting
 
