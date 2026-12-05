@@ -1,3 +1,15 @@
+~~~text
+10101  0      1   1  0   0          101   1010    101    010
+0      1      0   0  1   1         1   1  0   0  1   1  0   0
+1      0      1   1   1 1          0      1   1  0   0  1
+0101   1      0   0    1    01010  1      0101   10101  0 010
+1      0      1   1   1 1          0      1 1    0   0  1   1
+0      1      0   0  1   1         1   1  0  1   1   1  0   0
+1      01010   010   0   0          101   1   1  0   0   010
+
+01000110 01001100 01010101 01011000 00101101 01000011 01010010 01000001 01000111
+~~~
+
 # Flux-CRAG
 
 Flux-CRAG is an agentic Corrective RAG (CRAG) system built with LangGraph. It runs entirely on your own machine and includes a dashboard that shows the agent's routing decisions live.
