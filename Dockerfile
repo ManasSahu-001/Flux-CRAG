@@ -10,10 +10,14 @@ RUN npm run build
 
 # --- Stage 2: Python backend + embedded ChromaDB + built dashboard ---
 FROM python:3.12-slim
+
+RUN useradd -m -u 1000 user
 WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    HOME=/home/user \
+    FASTEMBED_CACHE_PATH=/home/user/.cache/fastembed \
     HOST=0.0.0.0 \
     PORT=7860 \
     LLM_PROVIDER=groq \
@@ -23,12 +27,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY backend/ ./backend/
-COPY scripts/ ./scripts/
-COPY data/documents/ ./data/documents/
-COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
+COPY --chown=user:user backend/ ./backend/
+COPY --chown=user:user scripts/ ./scripts/
+COPY --chown=user:user data/documents/ ./data/documents/
+COPY --chown=user:user --from=frontend-builder /app/frontend/dist ./frontend/dist
 
-# Pre-warm FastEmbed model and build the local ChromaDB index into the image
+RUN mkdir -p /app/data/chroma /home/user/.cache/fastembed && \
+    chown -R user:user /app /home/user
+
+USER user
+
+# Pre-warm FastEmbed model and build the local ChromaDB index as UID 1000
 RUN python -m scripts.ingest --reset
 
 EXPOSE 7860
