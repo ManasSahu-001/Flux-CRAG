@@ -263,6 +263,26 @@ WEB    : yes
 SOURCE : [1] (web) https://en.wikipedia.org/wiki/2022_FIFA_World_Cup_Final
 ~~~
 
+## Provider modes: Groq + Tavily vs. Local Ollama
+
+Flux-CRAG supports switching between **local execution** and **cloud API acceleration** via `.env` without changing the graph or routing behavior:
+
+- **Groq API + Tavily API (`LLM_PROVIDER=groq`, `WEB_SEARCH_PROVIDER=tavily`):** Added for low-latency inference and reliable web extraction. Because every corrective run makes up to 6 LLM calls (4 chunk grades, 1 query rewrite, and 1 streamed answer), Groq cuts end-to-end latency roughly in half while Tavily returns full extracted page snippets.
+- **Local Ollama + `ddgs` (`LLM_PROVIDER=ollama`, `WEB_SEARCH_PROVIDER=ddgs`):** Runs grading, query rewriting, and generation entirely on your own hardware. It takes longer per query than hosted APIs, **but keeps your local documents and prompts private and confidential on your machine**.
+
+### Benchmark example: `WHAT IS INTEGRATION OF SINX`
+
+Both modes ran the same out-of-domain query (`WHAT IS INTEGRATION OF SINX`), rejected all 4 local knowledge-base chunks, rewrote the search query, fetched 3 web sources, and produced a cited answer (`retrieve -> grade_documents -> rewrite_query -> web_search -> generate`):
+
+| Mode | LLM & Web Provider | Rewritten Query | Path Taken | Total Time | Data Privacy |
+|---|---|---|---|---|---|
+| **API Mode** | Groq (`openai/gpt-oss-20b`) + Tavily | `integral of sin x` | `retrieve -> grade_documents -> rewrite_query -> web_search -> generate` | **12.59s** | Queries sent to Groq & Tavily APIs |
+| **Local Mode** | Ollama (`llama3.1:8b`) + `ddgs` | `integration of sin(x)` | `retrieve -> grade_documents -> rewrite_query -> web_search -> generate` | **23.92s** | Prompts & local chunks stay on-device (only the rewritten query hits web search) |
+
+**Observed answers:**
+- **Groq + Tavily (`12.59s`):** `∫ sin x dx = –cos x + C [1][2][3]` (plus definite integral examples from GeeksforGeeks & Cuemath).
+- **Local Ollama + `ddgs` (`23.92s`):** `The integral of sin x is -cos x + C, where C is the constant of integration. [1]` (from GeeksforGeeks & Cuemath).
+
 ## Using your own documents
 
 1. Put `.md` or `.txt` files into `data/documents/`.
